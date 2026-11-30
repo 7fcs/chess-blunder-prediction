@@ -44,7 +44,7 @@ while games < max_games:
         mover = board.turn
         if node.eval() is None or node.clock() is None:
             break
-        if prev_eval is not None:
+        if prev_eval is not None and win_chance(centipawns(prev_eval, mover)) - win_chance(-1000) >= 0.3:
             before = centipawns(prev_eval, mover)
             after = centipawns(node.eval(), mover)
             material = sum(len(board.pieces(p, c)) * v for p, v in piece_values.items() for c in chess.COLORS)
@@ -61,6 +61,7 @@ while games < max_games:
                 "material_total": material,
                 "in_check": int(board.is_check()),
                 "is_blunder": int(win_chance(before) - win_chance(after) >= 0.3),
+                "fen": board.fen(),
             })
         clocks[mover] = node.clock()
         prev_eval = node.eval()

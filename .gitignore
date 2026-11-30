@@ -1,6 +1,8 @@
 moves.csv
 splits.csv
 baseline_calibration.png
+boosting_calibration.png
+cnn_calibration.png
 *.zst
 .DS_Store
 .Rhistory
