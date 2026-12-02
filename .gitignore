@@ -3,6 +3,8 @@ splits.csv
 baseline_calibration.png
 boosting_calibration.png
 cnn_calibration.png
+report_*.png
+__pycache__/
 *.zst
 .DS_Store
 .Rhistory

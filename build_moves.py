@@ -4,8 +4,6 @@ import chess
 import chess.pgn
 import pandas as pd
 
-max_games = int(sys.argv[1]) if len(sys.argv) > 1 else 2000
-
 piece_values = {chess.PAWN: 1, chess.KNIGHT: 3, chess.BISHOP: 3, chess.ROOK: 5, chess.QUEEN: 9}
 
 
@@ -18,27 +16,24 @@ def centipawns(score, color):
     return max(-1000, min(1000, cp))
 
 
-rows = []
-games = 0
-while games < max_games:
-    game = chess.pgn.read_game(sys.stdin)
-    if game is None:
-        break
+def game_to_rows(game):
     first = game.next()
     if first is None or first.eval() is None or first.clock() is None:
-        continue
+        return None
     time_control = game.headers.get("TimeControl", "-")
     if time_control == "-":
-        continue
+        return None
     initial, increment = map(int, time_control.split("+"))
     if initial == 0:
-        continue
+        return None
 
     game_id = game.headers["Site"].split("/")[-1]
+    names = {chess.WHITE: game.headers["White"], chess.BLACK: game.headers["Black"]}
     ratings = {chess.WHITE: int(game.headers["WhiteElo"]), chess.BLACK: int(game.headers["BlackElo"])}
     clocks = {chess.WHITE: initial, chess.BLACK: initial}
     board = game.board()
     prev_eval = None
+    rows = []
 
     for node in game.mainline():
         mover = board.turn
@@ -50,6 +45,7 @@ while games < max_games:
             material = sum(len(board.pieces(p, c)) * v for p, v in piece_values.items() for c in chess.COLORS)
             rows.append({
                 "game_id": game_id,
+                "player": names[mover],
                 "player_rating": ratings[mover],
                 "rating_diff": ratings[mover] - ratings[not mover],
                 "clock_before": clocks[mover],
@@ -67,9 +63,24 @@ while games < max_games:
         prev_eval = node.eval()
         board.push(node.move)
 
-    games += 1
-    if games % 100 == 0:
-        print(f"{games} games", file=sys.stderr)
+    return rows
 
-pd.DataFrame(rows).to_csv("moves.csv", index=False)
-print(f"wrote {len(rows)} moves from {games} games", file=sys.stderr)
+
+if __name__ == "__main__":
+    max_games = int(sys.argv[1]) if len(sys.argv) > 1 else 2000
+    rows = []
+    games = 0
+    while games < max_games:
+        game = chess.pgn.read_game(sys.stdin)
+        if game is None:
+            break
+        game_rows = game_to_rows(game)
+        if game_rows is None:
+            continue
+        rows += game_rows
+        games += 1
+        if games % 100 == 0:
+            print(f"{games} games", file=sys.stderr)
+
+    pd.DataFrame(rows).to_csv("moves.csv", index=False)
+    print(f"wrote {len(rows)} moves from {games} games", file=sys.stderr)
